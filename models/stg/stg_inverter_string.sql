@@ -1,0 +1,40 @@
+{{ config(
+    materialized = 'incremental',
+    unique_key = ['timestamp','device_id','string_index']
+) }}
+
+with base as (
+
+    select
+        r.timestamp,
+        r.power_plant_id,
+        r.device_id,
+        kv.key,
+        kv.value::numeric as string_current
+    from {{ source('public', 'raw_inverter') }} r
+    cross join lateral jsonb_each(r.json_data) kv
+    where kv.key like 'string_current_%'
+
+    {% if is_incremental() %}
+      and r.timestamp >= (
+        select coalesce(max(timestamp), '1970-01-01') - interval '5 minutes'
+        from {{ this }}
+      )
+    {% endif %}
+
+),
+
+parsed as (
+
+    select
+        timestamp,
+        power_plant_id,
+        device_id,
+        regexp_replace(key, '[^0-9]', '', 'g')::int as string_index,
+        string_current
+    from base
+
+)
+
+select *
+from parsed
