@@ -7,7 +7,6 @@ with energy_today as (
         energy_kwh
     from {{ ref('mart_energy_daily') }}
     where date = current_date
-
 ),
 
 pr_today as (
@@ -17,7 +16,6 @@ pr_today as (
         performance_ratio
     from {{ ref('mart_performance_ratio_daily') }}
     where date = current_date
-
 ),
 
 alarms_today as (
@@ -28,7 +26,6 @@ alarms_today as (
     from {{ ref('mart_alarm_summary_daily') }}
     where date = current_date
     group by power_plant_id
-
 ),
 
 availability_today as (
@@ -39,7 +36,6 @@ availability_today as (
     from {{ ref('mart_device_availability_daily') }}
     where date = current_date
     group by power_plant_id
-
 ),
 
 active_power_now as (
@@ -50,7 +46,6 @@ active_power_now as (
         max(timestamp)       as last_update
     from {{ ref('int_inverter_analog') }}
     group by power_plant_id
-
 )
 
 select
@@ -60,8 +55,8 @@ select
     ap.last_update,
 
     -- Produção
-    coalesce(ap.active_power_kw, 0)      as active_power_kw,
-    coalesce(e.energy_kwh, 0)             as energy_today_kwh,
+    coalesce(ap.active_power_kw, 0)  as active_power_kw,
+    coalesce(e.energy_kwh, 0)         as energy_today_kwh,
 
     -- Performance
     pr.performance_ratio,
@@ -73,8 +68,8 @@ select
     w.module_temperature_c,
 
     -- Operação
-    coalesce(a.availability_pct, 1)       as availability_pct,
-    coalesce(al.critical_alarms, 0)       as critical_alarms,
+    coalesce(a.availability_pct, 1)  as availability_pct,
+    coalesce(al.critical_alarms, 0)  as critical_alarms,
 
     -- Status geral
     case
@@ -83,9 +78,10 @@ select
         when coalesce(a.availability_pct, 1) < 0.95
             then 'WARNING'
         else 'OK'
-    end                                   as plant_status
+    end as plant_status
 
 from power_plant p
+
 left join active_power_now ap
   on ap.power_plant_id = p.id
 
@@ -104,4 +100,4 @@ left join alarms_today al
 left join availability_today a
   on a.power_plant_id = p.id
 
-where p.is_active = true
+where p.is_active = true;

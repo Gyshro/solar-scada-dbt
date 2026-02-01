@@ -39,6 +39,7 @@ energy_daily as (
         power_plant_name,
         date,
         sum(energy_kwh) as energy_kwh
+
     from energy_integrated
     group by
         power_plant_id,
@@ -51,4 +52,5 @@ select
     power_plant_name,
     date,
     round(coalesce(energy_kwh, 0), 3) as energy_kwh
+
 from energy_daily
